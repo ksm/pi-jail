@@ -1,0 +1,10 @@
+FROM node:24-bookworm-slim
+# The Pi version this repo was tested with.
+ARG PI_VERSION=1.12.0
+# Add tools you want Pi to be able to run to this list.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends bash ca-certificates git ripgrep python3 python3-pip python3-venv \
+  && rm -rf /var/lib/apt/lists/*
+RUN npm install -g --ignore-scripts "@earendil-works/pi-coding-agent@${PI_VERSION}"
+COPY start.sh /usr/local/bin/pijail-start
+ENTRYPOINT ["bash", "/usr/local/bin/pijail-start"]

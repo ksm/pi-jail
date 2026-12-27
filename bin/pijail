@@ -1,0 +1,74 @@
+#!/bin/bash
+# Run Pi in an Apple container that only sees the current folder.
+fail() { echo "pijail: $*" >&2; exit 1; }
+
+here="$(pwd -P)"
+
+# Refuse folders that would expose too much. -ef compares the actual folder, whatever its spelling.
+for d in / /Users "$HOME" "$HOME/Desktop" "$HOME/Documents" "$HOME/Downloads"; do
+  [ "$here" -ef "$d" ] && fail "go into a specific project folder first (you're in $here)."
+done
+d="$here"
+while [ "$d" != / ]; do
+  up="$(dirname "$d")"
+  if [ "$d" -ef "$HOME/Library" ]; then fail "won't run inside your Library folder."; fi
+  if [ "$up" -ef "$HOME" ]; then
+    case "$(basename "$d")" in .*) fail "won't run inside a hidden folder in your home folder ($d)." ;; esac
+  fi
+  # Pi could loosen its own limits here, and the next setup would apply them.
+  if [ -f "$d/bin/pijail" ] && [ -f "$d/container/Containerfile" ]; then
+    fail "won't run in its own source code. Edit it by hand instead."
+  fi
+  d="$up"
+done
+case "$here" in *,*) fail "folder paths with a comma aren't supported." ;; esac
+
+command -v container >/dev/null || fail "Apple's container tool isn't installed: https://github.com/apple/container/releases"
+container system status >/dev/null 2>&1 || container system start --enable-kernel-install || exit 1
+
+# Which provider to use: $PIJAIL_PROVIDER, then your normal Pi default, then the last key you saved.
+settings="$HOME/.pi/agent/settings.json"
+provider="${PIJAIL_PROVIDER:-}"
+if [ -z "$provider" ] && [ -f "$settings" ]; then
+  provider="$(sed -n 's/.*"defaultProvider"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$settings" | head -n 1)"
+fi
+if [ -z "$provider" ] && [ -f "$HOME/.pijail/provider" ]; then provider="$(cat "$HOME/.pijail/provider")"; fi
+case "$provider" in *[!a-z0-9-]*) fail "'$provider' isn't a provider name pijail understands." ;; esac
+
+# The variable Pi reads each provider's key from. Most follow the same pattern.
+case "$provider" in
+  google) var=GEMINI_API_KEY ;;
+  github-copilot) var=COPILOT_GITHUB_TOKEN ;;
+  huggingface) var=HF_TOKEN ;;
+  kimi-coding) var=KIMI_API_KEY ;;
+  moonshotai|moonshotai-cn) var=MOONSHOT_API_KEY ;;
+  opencode-go) var=OPENCODE_API_KEY ;;
+  vercel-ai-gateway) var=AI_GATEWAY_API_KEY ;;
+  *) var="$(echo "$provider" | tr 'a-z-' 'A-Z_')_API_KEY" ;;
+esac
+
+# Only this one key goes into the container.
+keyargs=()
+if [ -n "$provider" ] && key="$(security find-generic-password -a "$USER" -s "pijail-$provider" -w 2>/dev/null)"; then
+  export "$var=$key"
+  keyargs=(-e "$var")
+else
+  echo "pijail: no saved key for '${provider:-any provider}'. Run pijail-key to save one, or use /login inside Pi." >&2
+fi
+
+# Share your normal Pi settings (not your keys or chats).
+mkdir -p "$HOME/.pijail/config"
+if [ -f "$settings" ]; then
+  cp "$settings" "$HOME/.pijail/config/settings.json"
+fi
+
+# Each project gets its own path, so saved chats don't mix between projects.
+name="$(basename "$here")"
+exec container run --rm -it \
+  ${keyargs[@]+"${keyargs[@]}"} \
+  --memory 4g \
+  --mount "type=bind,source=$here,target=/workspace/$name" \
+  --mount "type=bind,source=$HOME/.pijail/config,target=/pijail-config,readonly" \
+  -v pi-agent-home:/root/.pi/agent \
+  -w "/workspace/$name" \
+  pijail "$@"

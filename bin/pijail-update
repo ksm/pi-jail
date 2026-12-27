@@ -1,0 +1,6 @@
+#!/bin/bash
+# Rebuild the container with the newest Pi, or a version you name: pijail-update 1.12.0
+version="${1:-latest}"
+container system status >/dev/null 2>&1 || container system start --enable-kernel-install || exit 1
+exec container build --pull --no-cache --build-arg "PI_VERSION=$version" \
+  -t pijail -f "$HOME/.pijail/Containerfile" "$HOME/.pijail"

@@ -1,0 +1,10 @@
+#!/bin/bash
+# Save a provider's API key in your Mac's Keychain: pijail-key <provider>
+provider="${1:-}"
+case "$provider" in
+  ""|*[!a-z0-9-]*) echo "Usage: pijail-key <provider>, using Pi's name for it, such as openai or anthropic." >&2; exit 1 ;;
+esac
+echo "Paste your $provider API key (it stays hidden, and you'll be asked twice):"
+security add-generic-password -U -a "$USER" -s "pijail-$provider" -w || exit 1
+mkdir -p "$HOME/.pijail"
+echo "$provider" > "$HOME/.pijail/provider"

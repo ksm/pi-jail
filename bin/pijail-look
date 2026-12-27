@@ -1,0 +1,3 @@
+#!/bin/bash
+# pijail, but Pi can only read: no editing, commands or web search.
+exec "$(dirname "$0")/pijail" --tools read,grep,find,ls "$@"

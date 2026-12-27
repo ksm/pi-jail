@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.svg" alt="A pixel-art hamster peeking out of a box with a colorful pi symbol on the front" width="200">
+</p>
+
 # pi-jail
 
 A very simple way to run [Pi](https://pi.dev) in a sandbox on your Mac.

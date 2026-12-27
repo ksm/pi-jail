@@ -47,6 +47,12 @@ pijail won't start in your home, Desktop, Documents, Downloads or Library folder
 
 When you quit Pi, its container is stopped and removed, so there's nothing to shut down. Apple's small background service stays on for next time. If you want that off too, run `container system stop`, which also stops any other containers you have running.
 
+### Several sessions
+
+You can run several sessions at once, in different projects or the same one. Each can use up to 4 GB of memory. The first launch in a project installs your extensions, so let that finish before you open a second session there. Two sessions in the same project can overwrite each other's edits.
+
+Each project has its own storage in `~/.pijail/projects` for chats, logins and extensions. Delete a project's folder there to reset it. If you move or rename a project, it starts fresh.
+
 ## Providers
 
 pijail uses the default provider from your normal Pi settings. If you don't have one, it uses the last provider you saved a key for. To use another one, save its key, then name it when you start:
@@ -58,18 +64,19 @@ PIJAIL_PROVIDER=anthropic pijail
 
 Use Pi's own name for the provider. Only that provider's key goes into the container.
 
-You can also use `/login` inside Pi. That saves the login in the container's storage, not in Keychain. Providers that need more than an API key, and models running on your Mac, aren't set up for you yet.
+You can also use `/login` inside Pi. That saves the login as a file in that project's storage, not in Keychain. Providers that need more than an API key, and models running on your Mac, aren't set up for you yet.
 
 ## What it protects
 
-Pi can't open files on your Mac outside the folder you start in.
+Pi can't open files on your Mac outside the folder you start in and that project's own storage. It can't see your other projects or their chats.
 
 ## What it doesn't protect
 
 Pi doesn't ask before it acts, and a web page or file it reads could trick it. It can still:
 
 - read, change, delete or send out anything in the folder, including `.env` files
-- read the API key it's using, and any login saved inside the container
+- read the API key it's using, and that project's saved chats and logins
+- affect later sessions in the same project, for example by adding an extension
 - write code that gets full access to your Mac if you run it there later, including git hooks and build scripts
 - use the internet, and possibly reach your local network
 
@@ -79,7 +86,6 @@ Files Pi reads can be sent to your model provider. Keep secrets out of the folde
 
 - It can't run Xcode, the Simulator or other Mac tools, because the container runs Linux.
 - Chats from your normal `pi` don't carry over.
-- Running it in two projects at once may not work.
 - Setup installs the Pi version this repo was tested with. That doesn't fix the versions of Pi's own dependencies or your extensions.
 
 ## Change it
@@ -98,7 +104,6 @@ rm -r ~/.pijail
 rm ~/.local/bin/pijail ~/.local/bin/pijail-key ~/.local/bin/pijail-look ~/.local/bin/pijail-update
 security delete-generic-password -a "$USER" -s pijail-openai
 container image delete pijail
-container volume delete pi-agent-home
 ```
 
 Then remove the line ending in `# pijail` from `~/.zshrc`, `~/.bash_profile` or `~/.profile`, and delete `~/.config/fish/conf.d/pijail.fish`, if you have them.

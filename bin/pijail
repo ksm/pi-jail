@@ -62,13 +62,17 @@ if [ -f "$settings" ]; then
   cp "$settings" "$HOME/.pijail/config/settings.json"
 fi
 
-# Each project gets its own path, so saved chats don't mix between projects.
+# Each project gets its own storage for chats, logins and extensions, so one can't reach another's.
 name="$(basename "$here")"
+id="$(printf '%s' "$name" | LC_ALL=C tr -c 'A-Za-z0-9._-' '_')-$(printf '%s' "$here" | shasum | cut -c1-8)"
+storage="$HOME/.pijail/projects/$id"
+mkdir -p "$storage" && chmod 700 "$HOME/.pijail/projects" "$storage" || fail "couldn't create $storage."
+
 exec container run --rm -it \
   ${keyargs[@]+"${keyargs[@]}"} \
   --memory 4g \
   --mount "type=bind,source=$here,target=/workspace/$name" \
   --mount "type=bind,source=$HOME/.pijail/config,target=/pijail-config,readonly" \
-  -v pi-agent-home:/root/.pi/agent \
+  --mount "type=bind,source=$storage,target=/root/.pi/agent" \
   -w "/workspace/$name" \
   pijail "$@"

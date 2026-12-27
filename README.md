@@ -45,6 +45,8 @@ Go into one project first, not the folder that holds all your projects.
 
 pijail won't start in your home, Desktop, Documents, Downloads or Library folder, in hidden folders in your home folder, or in its own source code.
 
+When you quit Pi, its container is stopped and removed, so there's nothing to shut down. Apple's small background service stays on for next time. If you want that off too, run `container system stop`, which also stops any other containers you have running.
+
 ## Providers
 
 pijail uses the default provider from your normal Pi settings. If you don't have one, it uses the last provider you saved a key for. To use another one, save its key, then name it when you start:

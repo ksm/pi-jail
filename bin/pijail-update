@@ -2,5 +2,10 @@
 # Rebuild the container with the newest Pi, or a version you name: pijail-update 1.12.0
 version="${1:-latest}"
 container system status >/dev/null 2>&1 || container system start --enable-kernel-install || exit 1
-exec container build --pull --no-cache --build-arg "PI_VERSION=$version" \
-  -t pijail -f "$HOME/.pijail/Containerfile" "$HOME/.pijail"
+# Building starts a helper that would keep using memory. Stop it afterwards, unless it was already on.
+builder_was_on="$(container builder status --quiet 2>/dev/null || true)"
+result=0
+container build --pull --no-cache --build-arg "PI_VERSION=$version" \
+  -t pijail -f "$HOME/.pijail/Containerfile" "$HOME/.pijail" || result=$?
+if [ -z "$builder_was_on" ]; then container builder stop >/dev/null 2>&1 || true; fi
+exit "$result"

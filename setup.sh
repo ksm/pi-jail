@@ -41,7 +41,11 @@ if [ -z "$default" ] || ! security find-generic-password -a "$USER" -s "pijail-$
   if [ -n "$provider" ] && [ "$provider" != none ]; then "$BIN/pijail-key" "$provider"; fi
 fi
 
-container build -t pijail -f "$DIR/Containerfile" "$DIR"
+# Building starts a helper that would keep using memory. Stop it afterwards, unless it was already on.
+builder_was_on="$(container builder status --quiet 2>/dev/null || true)"
+result=0
+container build -t pijail -f "$DIR/Containerfile" "$DIR" || result=$?
+if [ -z "$builder_was_on" ]; then container builder stop >/dev/null 2>&1 || true; fi
+[ "$result" -eq 0 ] || exit "$result"
 
-echo "Tip: 'container system stop' shuts the container service down fully when you're finished."
 echo "Done. Open a new terminal window, cd into a project and type: pijail"
